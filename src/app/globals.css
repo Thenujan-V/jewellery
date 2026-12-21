@@ -1,0 +1,295 @@
+@import "@fontsource-variable/bodoni-moda/opsz.css";
+@import "@fontsource-variable/bodoni-moda/opsz-italic.css";
+@import "@fontsource-variable/manrope";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+.theme-ink {
+  --bg: 11 10 8;
+  --raise: 24 21 17;
+  --fg: 244 238 227;
+  --muted: 168 158 143;
+  --accent: 207 178 124;
+  color-scheme: dark;
+}
+.theme-ivory {
+  --bg: 244 238 227;
+  --raise: 235 227 212;
+  --fg: 28 22 15;
+  --muted: 104 92 76;
+  --accent: 124 91 38;
+  color-scheme: light;
+}
+
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --header-h: 76px;
+}
+
+html {
+  background: #0b0a08;
+  scroll-padding-top: calc(var(--header-h) + 16px);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  @apply bg-bg font-sans text-fg antialiased;
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-x: clip;
+}
+
+.theme-ink,
+.theme-ivory {
+  background-color: rgb(var(--bg));
+  color: rgb(var(--fg));
+}
+
+::selection {
+  background: #cfb27c;
+  color: #0b0a08;
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: 4px;
+}
+
+img {
+  -webkit-user-drag: none;
+}
+
+@layer components {
+  .shell {
+    @apply mx-auto w-full max-w-site px-5 sm:px-8 lg:px-12;
+  }
+
+  /* Editorial type. Bodoni's hairlines sharpen with size (optical sizing), so weights stay light. */
+  .display {
+    @apply font-display;
+    font-weight: 400;
+    font-optical-sizing: auto;
+    line-height: 0.98;
+    letter-spacing: -0.022em;
+    text-wrap: balance;
+  }
+  .t-hero {
+    font-size: clamp(3.4rem, 7.7vw, 8.4rem);
+  }
+  .t-1 {
+    font-size: clamp(2.7rem, 6.4vw, 6.4rem);
+  }
+  .t-2 {
+    font-size: clamp(2.2rem, 4.4vw, 4.2rem);
+  }
+  .t-3 {
+    font-size: clamp(1.5rem, 2.1vw, 2rem);
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+  }
+  .lede {
+    @apply text-[17px] leading-[1.65] text-fg/75 sm:text-lg;
+    text-wrap: pretty;
+  }
+  .note {
+    @apply text-[13px] leading-relaxed text-muted;
+  }
+
+  .press {
+    transition: transform 160ms var(--ease-out), background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+  }
+  .press:active {
+    transform: scale(0.97);
+  }
+
+  .btn {
+    @apply press inline-flex min-h-[50px] items-center justify-center gap-2.5 px-7 text-[15px] font-medium;
+  }
+  .btn-solid {
+    @apply btn bg-fg text-bg;
+  }
+  .btn-line {
+    @apply btn border border-fg/30 text-fg;
+  }
+
+  /* Text link with a drawn underline */
+  .link {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+    padding-bottom: 3px;
+    transition: background-size 350ms var(--ease-out), color 200ms ease;
+  }
+  .link-u {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+    padding-bottom: 2px;
+    transition: background-size 300ms var(--ease-out), color 200ms ease;
+  }
+
+  .chip {
+    @apply press inline-flex min-h-[40px] items-center border-b border-transparent px-1 text-[15px] text-muted;
+  }
+  .chip[aria-pressed="true"] {
+    @apply border-fg text-fg;
+  }
+
+  .field {
+    @apply w-full rounded-none border-0 border-b border-fg/25 bg-transparent px-0 py-3 text-base text-fg placeholder:text-muted/80;
+    transition: border-color 200ms ease;
+  }
+  .field:focus {
+    @apply border-fg outline-none;
+  }
+  .field[aria-invalid="true"] {
+    @apply border-[#b3324f];
+  }
+  select.field option {
+    color: #1c160f;
+    background: #f4eee3;
+  }
+
+  /*
+   * The shop's logo sits at the foot of every photograph. In cropped, atmospheric uses the
+   * image is enlarged from above centre so the frame ends before it, rather than slicing it.
+   * Product pages always show the full photograph.
+   */
+  .crop-foot {
+    transform: scale(1.24);
+    transform-origin: 50% 28%;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-solid:hover {
+    background-color: rgb(var(--accent));
+  }
+  .btn-line:hover {
+    border-color: rgb(var(--fg));
+  }
+  .chip:hover {
+    color: rgb(var(--fg));
+  }
+  .link-u:hover,
+  .group:hover .link-u {
+    background-size: 100% 1px;
+  }
+  .link:hover {
+    background-size: 0 1px;
+    background-position: 100% 100%;
+  }
+}
+
+/* ── One-off reveals (MotionProvider adds .is-in). Two kinds, each with a job:
+      data-mask  : headings rise out of a hidden line, like titles in a film
+      data-wipe  : photographs are uncovered from the bottom edge                     ── */
+.mask-line {
+  display: block;
+  overflow: hidden;
+  /* room for descenders and Bodoni's swashes */
+  padding: 0.06em 0.04em 0.16em;
+  margin: -0.06em -0.04em -0.16em;
+}
+.mask-line > span {
+  display: block;
+}
+.motion-ok [data-mask] .mask-line > span {
+  transform: translateY(112%);
+}
+.motion-ok [data-mask].is-in .mask-line > span {
+  transform: none;
+  transition: transform 1000ms var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 90ms);
+}
+.motion-ok [data-wipe] > * {
+  clip-path: inset(100% 0 0 0);
+}
+.motion-ok [data-wipe].is-in > * {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 1100ms var(--ease-in-out);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Page transitions (PageTransitions.tsx): pages cross-dissolve while a clicked photograph travels */
+::view-transition-old(root) {
+  animation: vt-out 260ms var(--ease-out) both;
+}
+::view-transition-new(root) {
+  animation: vt-in 420ms var(--ease-out) both;
+}
+::view-transition-group(piece) {
+  animation-duration: 560ms;
+  animation-timing-function: var(--ease-in-out);
+}
+::view-transition-old(piece),
+::view-transition-new(piece) {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Opening titles: CSS so they start with first paint, not after hydration */
+.nk-rise {
+  --i: 0;
+}
+.motion-ok .nk-rise {
+  animation: nk-rise 1500ms var(--ease-out) calc(var(--d, 150ms) + var(--i) * 110ms) backwards;
+}
+html.nk-intro .nk-rise {
+  animation-play-state: paused;
+}
+@keyframes nk-rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+/* First-visit curtain (IntroCurtain.tsx) */
+.nk-curtain {
+  display: none !important;
+}
+html.nk-intro .nk-curtain {
+  display: flex !important;
+}
+html.nk-intro body {
+  overflow: hidden;
+}
+.nk-curtain-bar {
+  animation: nk-bar 1.3s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+  transform: scaleX(0);
+}
+@keyframes nk-bar {
+  to {
+    transform: scaleX(1);
+  }
+}

@@ -4,11 +4,13 @@ import { notFound } from "next/navigation";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import EnquiryForm from "@/components/EnquiryForm";
 import Masked from "@/components/Masked";
-import ProductCard from "@/components/ProductCard";
+import EaseBack from "@/components/exhibit/EaseBack";
+import GalleryCard, { typeLabel } from "@/components/exhibit/GalleryCard";
+import PieceStage from "@/components/exhibit/PieceStage";
 import EnquireActions from "@/components/product/EnquireActions";
-import ProductGallery from "@/components/product/ProductGallery";
+import { hasModel } from "@/components/three/models";
 import { categoryById } from "@/data/categories";
-import { formatLKR, productBySlug, products, relatedTo, toCard } from "@/data/products";
+import { formatLKR, productBySlug, products, relatedTo, toCard, type Product } from "@/data/products";
 import { shop } from "@/data/shop";
 
 export const dynamicParams = false;
@@ -30,22 +32,37 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   };
 }
 
+/** The listing's details, in the groups a jeweller would read them in. */
+function specGroups(p: Product) {
+  const stones = /stone|diamond|carat|colour|color|clarity|shape|certif|pearl|gem/i;
+  const size = /length|width|diameter|size|fit|height|weight/i;
+  const groups = [
+    { title: "Material", rows: [{ label: "Metal", value: p.metal }] },
+    { title: "Stones", rows: p.specs.filter((r) => stones.test(r.label)) },
+    { title: "Measurements", rows: p.specs.filter((r) => !stones.test(r.label) && size.test(r.label)) },
+    {
+      title: "Reference",
+      rows: [
+        ...p.specs.filter((r) => !stones.test(r.label) && !size.test(r.label)),
+        { label: "Type", value: p.type },
+        { label: "SKU", value: p.sku },
+        ...(p.code ? [{ label: "Reference code", value: p.code }] : []),
+        { label: "Dispatch", value: p.dispatch },
+      ],
+    },
+  ];
+  return groups.filter((g) => g.rows.length);
+}
+
 export default async function ProductPage({ params }: Params) {
   const { slug } = await params;
   const p = productBySlug(slug);
   if (!p) notFound();
 
   const primary = categoryById(p.categories[0])!;
-  const related = relatedTo(p, 4);
+  const related = relatedTo(p, 8);
   const price = formatLKR(p.price);
-  const rows = [
-    { label: "Metal", value: p.metal },
-    ...p.specs,
-    { label: "Type", value: p.type },
-    { label: "Dispatch", value: p.dispatch },
-    { label: "SKU", value: p.sku },
-    ...(p.code ? [{ label: "Reference code", value: p.code }] : []),
-  ];
+  const groups = specGroups(p);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -61,7 +78,7 @@ export default async function ProductPage({ params }: Params) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <section className="theme-ivory">
+      <EaseBack className="theme-ink" aria-labelledby="piece-h">
         <div className="shell pb-20 pt-[calc(var(--header-h)+18px)] lg:pb-32">
           <Breadcrumbs
             items={[
@@ -73,30 +90,44 @@ export default async function ProductPage({ params }: Params) {
           />
           <div className="mt-5 grid gap-10 lg:grid-cols-[minmax(0,1.32fr)_minmax(0,1fr)] lg:gap-[5vw]">
             <div className="-mx-5 sm:mx-0 lg:sticky lg:top-[calc(var(--header-h)+18px)] lg:self-start">
-              <ProductGallery images={p.images} title={p.title} />
+              <div data-ease className="origin-top">
+                <PieceStage image={p.images[0]} title={p.title} model={hasModel(p.slug) ? p.slug : undefined} />
+              </div>
             </div>
 
-            <div className="lg:pt-[7vh]">
-              <h1 className="display t-2">
-                <span className="nk-rise block">{p.title}</span>
+            <div className="lg:pt-[5vh]">
+              <p className="nk-rise note uppercase tracking-[0.14em]">
+                {typeLabel(p.type)} · {primary.short}
+              </p>
+              <h1 id="piece-h" className="display t-2 mt-4">
+                <span className="nk-rise block [--i:1]">{p.title}</span>
               </h1>
-              <p className="nk-rise mt-5 text-xl [--i:1]">{price}</p>
-              <p className="nk-rise lede mt-6 [--i:2]">{p.description}</p>
+              <p className="nk-rise mt-5 text-xl [--i:2]">
+                {price} <span className="note ml-2">listed price, for information</span>
+              </p>
+              <p className="nk-rise lede mt-6 [--i:3]">{p.description}</p>
 
-              <div className="mt-9">
+              <div className="nk-rise mt-9 [--i:4]">
                 <EnquireActions title={p.title} sku={p.sku} price={price} />
               </div>
 
-              <h2 className="display t-3 mt-14">Specifications</h2>
-              <dl className="mt-4 border-t border-fg/20">
-                {rows.map((r) => (
-                  <div key={r.label} className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-4 border-b border-fg/15 py-3.5 text-[15px]">
-                    <dt className="text-muted">{r.label}</dt>
-                    <dd>{r.value}</dd>
+              <h2 className="display t-3 mt-16">Specifications</h2>
+              <div className="mt-5 grid gap-8">
+                {groups.map((g) => (
+                  <div key={g.title}>
+                    <h3 className="note uppercase tracking-[0.14em]">{g.title}</h3>
+                    <dl className="mt-2 border-t border-fg/20">
+                      {g.rows.map((r, i) => (
+                        <div key={r.label} data-rise style={{ "--i": i } as React.CSSProperties} className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-4 border-b border-fg/15 py-3.5 text-[15px]">
+                          <dt className="text-muted">{r.label}</dt>
+                          <dd>{r.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
                   </div>
                 ))}
-              </dl>
-              <p className="note mt-5">
+              </div>
+              <p className="note mt-6">
                 Listed by the showroom as “{p.name}”. The price is for information only: gold prices move, so the showroom will confirm the current price and availability.
                 There is no online checkout.
               </p>
@@ -113,9 +144,9 @@ export default async function ProductPage({ params }: Params) {
             </div>
           </div>
         </div>
-      </section>
+      </EaseBack>
 
-      <section className="theme-ink" aria-labelledby="enquire-h">
+      <section className="theme-ivory" aria-labelledby="enquire-h">
         <div className="shell grid gap-12 py-24 lg:grid-cols-[1fr_1.2fr] lg:gap-[8vw] lg:py-36">
           <div>
             <Masked id="enquire-h" className="t-2" lines={["Ask about", "this piece"]} />
@@ -127,17 +158,21 @@ export default async function ProductPage({ params }: Params) {
         </div>
       </section>
 
-      <section className="theme-ivory" aria-labelledby="related-h">
-        <div className="shell py-24 lg:py-36">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <Masked id="related-h" className="t-2" lines={["You may also admire"]} />
-            <Link href={primary.href} className="link text-[15px]">More {primary.short.toLowerCase()} jewellery</Link>
+      <section className="theme-ink" aria-labelledby="related-h">
+        <div className="py-24 lg:py-36">
+          <div className="shell flex flex-wrap items-end justify-between gap-4">
+            <Masked id="related-h" className="t-2" lines={["Also in the", "exhibition"]} />
+            <Link href={`/collections/?type=${encodeURIComponent(p.type)}`} className="link text-[15px]">
+              More {typeLabel(p.type).toLowerCase()}
+            </Link>
           </div>
-          <div className="mt-12 grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 lg:grid-cols-4 lg:gap-x-8">
-            {related.map((r) => (
-              <ProductCard key={r.slug} product={toCard(r)} sizes="(min-width: 1024px) 28vw, 58vw" />
+          <ul className="no-scrollbar mx-auto mt-12 flex max-w-site snap-x snap-mandatory scroll-px-5 gap-5 overflow-x-auto px-5 pb-4 sm:scroll-px-8 sm:px-8 lg:scroll-px-12 lg:gap-8 lg:px-12" aria-label="Related pieces">
+            {related.map((r, i) => (
+              <li key={r.slug} className="w-[64vw] shrink-0 snap-start sm:w-[38vw] lg:w-[calc((100%-6rem)/4)]">
+                <GalleryCard product={toCard(r)} i={i % 4} sizes="(min-width: 1024px) 24vw, 64vw" />
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </section>
     </>

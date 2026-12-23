@@ -88,12 +88,16 @@ test("search: open, query, results, navigate", async ({ page }, testInfo) => {
   await expect(dialog).toHaveAttribute("aria-hidden", "true");
 });
 
-test("product gallery + lightbox", async ({ page }, testInfo) => {
+test("piece views + lightbox", async ({ page }, testInfo) => {
   await page.goto(productPath);
-  const tabs = page.getByRole("tablist", { name: "Photos" }).getByRole("tab");
+  const tabs = page.getByRole("tablist", { name: "Views" }).getByRole("tab");
   if ((await tabs.count()) > 1) {
     await tabs.nth(1).click();
     await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+    // arrow keys move between views
+    await page.keyboard.press("ArrowLeft");
+    await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
+    await tabs.nth(1).click();
   }
   await page.getByRole("button", { name: "View full screen" }).click();
   const lb = page.locator("[role=dialog][aria-label$=\"full screen photo\"]");
@@ -103,6 +107,31 @@ test("product gallery + lightbox", async ({ page }, testInfo) => {
   await page.screenshot({ path: `tests/__screens__/${testInfo.project.name}/lightbox.png` });
   await page.keyboard.press("Escape");
   await expect(lb).toHaveAttribute("aria-hidden", "true");
+});
+
+test("collections: type tabs, More menu, URL", async ({ page }, testInfo) => {
+  await page.goto("/collections/");
+  await page.locator("#gallery").scrollIntoViewIfNeeded();
+  const types = page.getByRole("group", { name: "Jewellery type" });
+  const rings = types.getByRole("button", { name: /^Rings/ });
+  await rings.click();
+  await expect(rings).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/type=Rings/);
+  await page.waitForTimeout(1200); // old grid out, new grid in
+  const labels = await page.locator("#gallery a[href^='/jewellery/'] h3 + p span:last-child").allTextContents();
+  expect(labels.length).toBeGreaterThan(0);
+  expect(new Set(labels)).toEqual(new Set(["Rings"]));
+
+  const more = types.getByRole("button", { name: "More", exact: true });
+  await more.click();
+  await expect(more).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  await more.click();
+  await page.getByRole("menuitemradio", { name: /Chains/ }).click();
+  await expect(page).toHaveURL(/type=Chains/);
+  await expect(types.getByRole("button", { name: /Chains/ })).toHaveAttribute("aria-pressed", "true");
+  await page.screenshot({ path: `tests/__screens__/${testInfo.project.name}/collections-tabs.png` });
 });
 
 test("enquiry form: validation + well-formed WhatsApp link (nothing sent)", async ({ page }, testInfo) => {

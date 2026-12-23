@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { loadAhead } from "@/lib/film";
 
 /**
- * Plays the one-off reveals ([data-mask] headings, [data-wipe] photographs) when they come into
+ * Plays the one-off reveals ([data-mask] headings, [data-wipe] photographs, [data-rise] pieces) when they come into
  * view. One IntersectionObserver for the site; nodes added later (route changes, filtered
  * grids) are picked up by a MutationObserver. The hidden starting state only exists under
  * html.motion-ok, which an inline head script sets before first paint when motion is welcome.
@@ -27,7 +27,7 @@ export default function MotionProvider() {
     const wiped = new Map<Element, () => void>();
     const scan = () => {
       document.querySelectorAll("[data-wipe]:not(.is-in)").forEach((el) => wiped.has(el) || wiped.set(el, loadAhead(el)));
-      document.querySelectorAll("[data-mask]:not(.is-in), [data-wipe]:not(.is-in)").forEach((el) => io.observe(el));
+      document.querySelectorAll("[data-mask]:not(.is-in), [data-wipe]:not(.is-in), [data-rise]:not(.is-in)").forEach((el) => io.observe(el));
     };
     scan();
     let raf = 0;

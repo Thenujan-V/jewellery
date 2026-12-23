@@ -181,9 +181,10 @@ img {
   }
 }
 
-/* ── One-off reveals (MotionProvider adds .is-in). Two kinds, each with a job:
+/* ── One-off reveals (MotionProvider adds .is-in). Three kinds, each with a job:
       data-mask  : headings rise out of a hidden line, like titles in a film
-      data-wipe  : photographs are uncovered from the bottom edge                     ── */
+      data-wipe  : photographs are uncovered from the bottom edge
+      data-rise  : exhibition pieces and rows lift into place                         ── */
 .mask-line {
   display: block;
   overflow: hidden;
@@ -208,6 +209,18 @@ img {
 .motion-ok [data-wipe].is-in > * {
   clip-path: inset(0 0 0 0);
   transition: clip-path 1100ms var(--ease-in-out);
+}
+/* data-rise : gallery pieces and specification rows lift out of the page, leaning back as they come */
+.motion-ok [data-rise] {
+  opacity: 0;
+  transform: perspective(1000px) translateY(44px) rotateX(9deg);
+  transform-origin: 50% 0;
+}
+.motion-ok [data-rise].is-in {
+  opacity: 1;
+  transform: none;
+  transition: opacity 900ms var(--ease-out), transform 1200ms var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 80ms);
 }
 
 .no-scrollbar {

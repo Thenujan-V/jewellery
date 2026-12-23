@@ -1,7 +1,7 @@
 "use client";
 import { useMemo } from "react";
 import * as THREE from "three";
-import { frame, place } from "./geometry";
+import { frame, pearShape, place } from "./geometry";
 import { Many, type Kit } from "./kit";
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -151,6 +151,102 @@ export function WeddingBands({ kit }: { kit: Kit }) {
         <Many geometry={geo.stone} material={mat.diamond} at={parts.b} />
         <Many geometry={geo.bezel} material={mat.gold} at={parts.b} />
       </group>
+    </group>
+  );
+}
+
+/**
+ * Antique-finish bangle, after the shop's Antique Finish Bangle: a domed satin band carrying a
+ * row of chased gold rosettes, leaf pairs between them and a beaded rim along each edge.
+ * Lies on its side (axis +Y); the scene tilts it towards the camera.
+ */
+export function Bangle({ kit }: { kit: Kit }) {
+  const { geo, mat } = kit;
+  const parts = useMemo(() => {
+    const h = 0.2;
+    const profile = [
+      [0.9, -h], [0.95, -h * 1.02], [0.985, -h * 0.82], [1.005, -h * 0.45], [1.012, 0], [1.005, h * 0.45], [0.985, h * 0.82], [0.95, h * 1.02], [0.9, h],
+      [0.885, h * 0.5], [0.882, 0], [0.885, -h * 0.5], [0.9, -h],
+    ].map(([x, y]) => new THREE.Vector2(x, y));
+    const band = new THREE.LatheGeometry(new THREE.SplineCurve(profile).getPoints(80), 180);
+    const n = 14;
+    const around = (a: number) => new THREE.Matrix4().makeRotationY(a);
+    const petals: THREE.Matrix4[] = [], hearts: THREE.Matrix4[] = [], leaves: THREE.Matrix4[] = [], rims: THREE.Matrix4[] = [], dots: THREE.Matrix4[] = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      for (let k = 0; k < 8; k++)
+        petals.push(around(a).multiply(place([0, 0, 1.0], [0, 0, (k * Math.PI) / 4 + Math.PI / 8], [0.11, 0.105, 0.08])));
+      hearts.push(around(a).multiply(place([0, 0, 1.03], [0, 0, 0], 0.036)));
+      const b = a + Math.PI / n;
+      leaves.push(around(b).multiply(place([0, 0.012, 1.0], [-0.25, 0, 0.18], [0.075, 0.15, 0.07])));
+      leaves.push(around(b).multiply(place([0, -0.012, 1.0], [0.25, 0, Math.PI - 0.18], [0.075, 0.15, 0.07])));
+      dots.push(around(b).multiply(place([0, 0, 1.018], [0, 0, 0], 0.02)));
+    }
+    const m = 112;
+    for (let i = 0; i < m; i++) {
+      const a = (i / m) * Math.PI * 2;
+      rims.push(around(a).multiply(place([0, h * 0.93, 0.965], [0, 0, 0], 0.03)));
+      rims.push(around(a + Math.PI / m).multiply(place([0, -h * 0.93, 0.965], [0, 0, 0], 0.03)));
+    }
+    return { band, petals, hearts, leaves, rims, dots };
+  }, []);
+  return (
+    <group>
+      <mesh geometry={parts.band} material={mat.satin} />
+      <Many geometry={geo.petal} material={mat.gold} at={parts.petals} />
+      <Many geometry={geo.bead} material={mat.gold} at={parts.hearts} />
+      <Many geometry={geo.leaf} material={mat.gold} at={parts.leaves} />
+      <Many geometry={geo.bead} material={mat.gold} at={parts.dots} />
+      <Many geometry={geo.bead} material={mat.gold} at={parts.rims} />
+    </group>
+  );
+}
+
+/**
+ * Pear-cut blue stone in a halo of small white stones on a gold back, after the shop's Blue
+ * Pear Cluster Pendant. Hangs point up from its bail, facing +Z.
+ */
+export function PearPendant({ kit }: { kit: Kit }) {
+  const { geo, mat } = kit;
+  const S = 0.42;
+  const parts = useMemo(() => {
+    const outline = (k: number, n = 64) =>
+      Array.from({ length: n }, (_, i) => {
+        const t = (i / n) * Math.PI * 2;
+        const [x, y] = pearShape(Math.cos(t), Math.sin(t));
+        return V(x * k * S, y * k * S, 0);
+      });
+    const haloPath = new THREE.CatmullRomCurve3(outline(1.34), true);
+    const size = 0.052;
+    const count = Math.floor(haloPath.getLength() / (size * 2.3));
+    const halo = Array.from({ length: count }, (_, i) => {
+      const p = haloPath.getPointAt(i / count);
+      return place([p.x, p.y, 0.02], [0, 0, 0], size);
+    });
+    const bezel = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(outline(1.08), true), 160, 0.026, 8, true);
+    const rim = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(outline(1.62), true), 180, 0.022, 8, true);
+    const shape = new THREE.Shape(outline(1.6, 96).map((p) => new THREE.Vector2(p.x, p.y)));
+    const back = new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 3, curveSegments: 48 });
+    const prongs = [-Math.PI / 2, Math.PI / 2 - 0.02, Math.PI * 0.2, Math.PI * 0.8].map((t) => {
+      const [x, y] = pearShape(Math.cos(t) * 1.06, Math.sin(t) * 1.06);
+      return place([x * S, y * S, 0.1], [0, 0, 0], 0.03);
+    });
+    return { halo, bezel, rim, back, prongs, top: 1.55 * 1.62 * S };
+  }, []);
+  return (
+    <group position-y={-0.24}>
+      <mesh geometry={parts.back} material={mat.satin} position-z={-0.13} />
+      <mesh geometry={parts.rim} material={mat.gold} position-z={-0.02} />
+      <Many geometry={geo.stone} material={mat.diamond} at={parts.halo} />
+      <Many geometry={geo.bezel} material={mat.gold} at={parts.halo} />
+      <mesh geometry={parts.bezel} material={mat.gold} position-z={0.03} />
+      <mesh geometry={geo.pear} material={mat.sapphire} scale={[S, S, S * 0.9]} position-z={0.04} dispose={null} />
+      <mesh geometry={geo.pearCrown} material={mat.crown} scale={S} position-z={0.07} dispose={null} />
+      <Many geometry={geo.bead} material={mat.gold} at={parts.prongs} />
+      {/* bail */}
+      <mesh geometry={geo.link} material={mat.gold} scale={0.075} position={[0, parts.top + 0.1, -0.04]} rotation-y={Math.PI / 2} dispose={null} />
+      <mesh geometry={geo.stone} material={mat.diamond} scale={0.045} position={[0, parts.top - 0.02, 0.03]} dispose={null} />
+      <mesh geometry={geo.bezel} material={mat.gold} scale={0.048} position={[0, parts.top - 0.02, 0.02]} dispose={null} />
     </group>
   );
 }

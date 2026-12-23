@@ -6,8 +6,20 @@ import { useFinePointer, useReducedMotionPref } from "@/lib/hooks";
 /**
  * Leans a photograph towards the pointer and moves a soft light across it. Springs, so it has
  * weight and settles when the pointer leaves. Mouse only; elsewhere it is a plain wrapper.
+ * `depth` (off by default) lets children stand off the photograph with translateZ.
  */
-export default function Tilt({ children, className = "", max = 7 }: { children: React.ReactNode; className?: string; max?: number }) {
+export default function Tilt({
+  children,
+  className = "",
+  max = 7,
+  depth = false,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  max?: number;
+  /** keep children in 3D space, so layers with translateZ stand off the photograph */
+  depth?: boolean;
+}) {
   const fine = useFinePointer();
   const reduce = useReducedMotionPref();
   const on = fine && !reduce;
@@ -36,7 +48,7 @@ export default function Tilt({ children, className = "", max = 7 }: { children: 
         ry.set(0);
       }}
     >
-      <motion.div className="relative h-full" style={on ? { transform } : undefined}>
+      <motion.div className="relative h-full" style={on ? { transform, ...(depth ? { transformStyle: "preserve-3d" } : {}) } : undefined}>
         {children}
         {on && <motion.div aria-hidden className="pointer-events-none absolute inset-0 opacity-0 mix-blend-soft-light transition-opacity duration-300 fine:group-hover:opacity-100" style={{ background: light }} />}
       </motion.div>

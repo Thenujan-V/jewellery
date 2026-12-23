@@ -62,6 +62,10 @@ export function useKit() {
       color: "#c4082f", metalness: 1, roughness: 0.04, flatShading: true, envMapIntensity: 1.9,
       emissive: "#5c0014", emissiveIntensity: 0.5,
     });
+    const sapphire = new THREE.MeshPhysicalMaterial({
+      color: "#2a4fd0", metalness: 1, roughness: 0.04, flatShading: true, envMapIntensity: 1.9,
+      emissive: "#0a1d6b", emissiveIntensity: 0.55,
+    });
     const crown = new THREE.MeshPhysicalMaterial({
       color: "#000000", metalness: 0, roughness: 0.02, flatShading: true, envMapIntensity: 1.6, ior: 2.2,
       transparent: true, opacity: 0.14, depthWrite: false,
@@ -75,12 +79,13 @@ export function useKit() {
     whiteGold.envMap = silver.texture;
     // share the scene's rotation so every reflection turns together
     for (const m of [diamond, crown, whiteGold]) (m as { envMapRotation: THREE.Euler }).envMapRotation = scene.environmentRotation;
-    const mat = { gold, satin, whiteGold, diamond, ruby, crown, pearl };
+    const mat = { gold, satin, whiteGold, diamond, ruby, sapphire, crown, pearl };
     const geo = {
       stone: brilliance(),
       crown: brilliant(),
       under: pavilion(),
       pear: brilliance(pearShape),
+      pearCrown: brilliant(pearShape),
       ring: new THREE.TorusGeometry(1.04, 0.13, 20, 128),
       bezel: new THREE.TorusGeometry(1.04, 0.15, 10, 32),
       bead: new THREE.SphereGeometry(1, 16, 12),

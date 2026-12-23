@@ -22,6 +22,8 @@ export interface ProductImage {
   alt: string;
   /** backdrop colour painted while the photo loads, for photos without a blur in blur.json */
   tone?: string;
+  /** where the jewellery sits, as fractions of width and height: the piece page's "up close" views centre on it */
+  focus?: { x: number; y: number };
 }
 
 export interface Product {

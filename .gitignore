@@ -5,3 +5,9 @@ out
 next-env.d.ts
 .DS_Store
 .cache
+
+# Playwright
+test-results/
+playwright-report/
+tests/__screens__/
+.next-e2e/

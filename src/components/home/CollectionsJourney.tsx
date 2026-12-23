@@ -5,7 +5,8 @@ import Masked from "@/components/Masked";
 import Photo from "@/components/Photo";
 import Tilt from "@/components/Tilt";
 import { categories } from "@/data/categories";
-import { productBySlug, products, productsIn } from "@/data/products";
+import { curatedBySlug as productBySlug } from "@/data/curated";
+import type { Counts } from "@/data/products";
 import { useFilm } from "@/lib/film";
 
 // Each room of the journey has its own proportions, so the row reads like a hung exhibition.
@@ -21,7 +22,7 @@ const HANG = [
  * On large screens, scrolling walks sideways past five tall photographs, each drifting inside
  * its frame. On phones and without motion they are simply stacked.
  */
-export default function CollectionsJourney() {
+export default function CollectionsJourney({ counts }: { counts: Counts }) {
   const section = useRef<HTMLElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const distance = () => Math.max(0, (track.current?.scrollWidth ?? 0) - window.innerWidth);
@@ -58,7 +59,7 @@ export default function CollectionsJourney() {
             <p className="lede mt-6 max-w-sm">Walk through the collections. Each one opens onto every piece we show online.</p>
           </div>
           {categories.map((c, i) => {
-            const n = productsIn(c.id).length;
+            const n = counts[c.id];
             return (
               <Link key={c.id} href={c.href} data-panel className={`group block shrink-0 portrait:even:ml-[14vw] sm:portrait:even:ml-[22vw] lg:portrait:even:ml-0 ${HANG[i]}`}>
                 <Tilt className="aspect-[4/5] lg:aspect-auto lg:h-[var(--h)]">
@@ -84,7 +85,7 @@ export default function CollectionsJourney() {
           })}
           <Link href="/collections/" data-panel className="group flex flex-col justify-end lg:w-[25vw] film:lg:pb-[4vh]">
             <span className="display t-2">All of it, in one place</span>
-            <span className="mt-5"><span className="link">See all {products.length} pieces</span></span>
+            <span className="mt-5"><span className="link">See all {counts.all} pieces</span></span>
           </Link>
         </div>
         <div aria-hidden className="absolute inset-x-12 bottom-6 hidden h-px bg-fg/15 film:lg:block">

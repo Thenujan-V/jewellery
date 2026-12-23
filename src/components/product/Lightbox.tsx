@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { IconArrow, IconArrowLeft, IconX } from "@/components/icons";
-import type { ProductImage } from "@/data/products";
+import type { ProductImage } from "@/data/model";
 import { useFocusTrap, useScrollLock } from "@/lib/hooks";
 
 const AVIF = process.env.NEXT_PUBLIC_AVIF !== "0";

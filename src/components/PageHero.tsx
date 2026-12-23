@@ -1,4 +1,4 @@
-import type { ProductImage } from "@/data/products";
+import type { ProductImage } from "@/data/model";
 import Breadcrumbs from "./Breadcrumbs";
 import Drift from "./Drift";
 import Photo from "./Photo";

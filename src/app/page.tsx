@@ -7,14 +7,15 @@ import Hero from "@/components/home/Hero";
 import Manifesto from "@/components/home/Manifesto";
 import Showcase from "@/components/home/Showcase";
 import VisitSection from "@/components/VisitSection";
+import { counts } from "@/data/products";
 
 export default function HomePage() {
   return (
     <>
       <Hero />
-      <Manifesto />
-      <CollectionsJourney />
-      <FeaturedStory />
+      <Manifesto total={counts.all} />
+      <CollectionsJourney counts={counts} />
+      <FeaturedStory total={counts.all} />
       <Showcase />
       <BridalFilm />
       <Craft />

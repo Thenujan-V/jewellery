@@ -1,5 +1,5 @@
 import blur from "@/data/blur.json";
-import type { ProductImage } from "@/data/products";
+import type { ProductImage } from "@/data/model";
 
 const AVIF = process.env.NEXT_PUBLIC_AVIF !== "0";
 const base = "/images/products/";
@@ -28,7 +28,7 @@ export default function Photo({
   imgClassName = "",
   draggable = false,
 }: Props) {
-  const { src, w, alt } = image;
+  const { src, w, alt, tone } = image;
   const sm = Math.min(480, w);
   const set = (ext: string) =>
     w > 480 ? `${base}${src}-sm.${ext} ${sm}w, ${base}${src}-lg.${ext} ${w}w` : `${base}${src}-lg.${ext} ${w}w`;
@@ -40,7 +40,9 @@ export default function Photo({
       style={
         placeholder
           ? { backgroundImage: `url(${placeholder})`, backgroundSize: "cover", backgroundPosition: "center" }
-          : undefined
+          : tone
+            ? { backgroundColor: tone }
+            : undefined
       }
     >
       {AVIF && <source type="image/avif" srcSet={set("avif")} sizes={sizes} />}

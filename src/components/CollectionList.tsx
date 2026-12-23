@@ -2,11 +2,22 @@
 import Link from "next/link";
 import { useState } from "react";
 import { categories } from "@/data/categories";
-import { productBySlug, productsIn } from "@/data/products";
+import { curatedBySlug as productBySlug } from "@/data/curated";
+import type { Counts } from "@/data/products";
 import Photo from "./Photo";
 
 /** The five collections as a typographic index; the photograph beside it follows the pointer or focus. */
-export default function CollectionList({ size = "page", onNavigate, armed = true }: { size?: "page" | "menu"; onNavigate?: () => void; armed?: boolean }) {
+export default function CollectionList({
+  counts,
+  size = "page",
+  onNavigate,
+  armed = true,
+}: {
+  counts: Counts;
+  size?: "page" | "menu";
+  onNavigate?: () => void;
+  armed?: boolean;
+}) {
   const [active, setActive] = useState(0);
   const menu = size === "menu";
   return (
@@ -33,7 +44,7 @@ export default function CollectionList({ size = "page", onNavigate, armed = true
               >
                 {menu ? c.short : c.name}
               </span>
-              <span className="note ml-auto shrink-0">{productsIn(c.id).length} pieces</span>
+              <span className="note ml-auto shrink-0">{counts[c.id]} pieces</span>
             </Link>
           </li>
         ))}

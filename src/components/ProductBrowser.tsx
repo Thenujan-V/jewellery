@@ -2,7 +2,7 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { categories, categoryById, typeOrder } from "@/data/categories";
-import { products as all, searchProducts, type CategoryId, type JewelleryType } from "@/data/products";
+import { searchCards, type CardProduct, type CategoryId, type JewelleryType } from "@/data/model";
 import ProductCard from "./ProductCard";
 import { IconSearch, IconX } from "./icons";
 
@@ -22,6 +22,9 @@ function parse(qs: string) {
 
 const normalise = (qs: string) => new URLSearchParams(qs).toString();
 
+/** Pieces rendered at first, and added by each "Show more". */
+const PAGE = 30;
+
 /**
  * Reports the URL's query string. Kept in its own Suspense boundary so that only this
  * (and not the whole product grid) is left out of the pre-rendered HTML.
@@ -37,7 +40,7 @@ function QuerySync({ onQuery }: { onQuery: (qs: string) => void }) {
  * State is mirrored to the URL (?q=&type=&sort=&c=) so a filtered view can be shared,
  * and follows the URL when a link, the search box or Back changes it.
  */
-export default function ProductBrowser({ lockCategory }: { lockCategory?: CategoryId }) {
+export default function ProductBrowser({ items: all, lockCategory }: { items: CardProduct[]; lockCategory?: CategoryId }) {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<CategoryId | "all">(lockCategory ?? "all");
   const [type, setType] = useState<JewelleryType | "all">("all");
@@ -58,7 +61,7 @@ export default function ProductBrowser({ lockCategory }: { lockCategory?: Catego
     [lockCategory]
   );
 
-  const inCat = useMemo(() => (cat === "all" ? all : all.filter((p) => p.categories.includes(cat))), [cat]);
+  const inCat = useMemo(() => (cat === "all" ? all : all.filter((p) => p.categories.includes(cat))), [all, cat]);
   const availableTypes = useMemo(() => typeOrder.filter((t) => inCat.some((p) => p.type === t)), [inCat]);
   const activeType = type !== "all" && availableTypes.includes(type) ? type : "all";
 
@@ -97,7 +100,7 @@ export default function ProductBrowser({ lockCategory }: { lockCategory?: Catego
 
   const list = useMemo(() => {
     let l = activeType === "all" ? inCat : inCat.filter((p) => p.type === activeType);
-    l = searchProducts(q, l);
+    l = searchCards(q, l);
     const sorted = [...l];
     if (sort === "price-asc") sorted.sort((a, b) => a.price - b.price);
     else if (sort === "price-desc") sorted.sort((a, b) => b.price - a.price);
@@ -105,6 +108,26 @@ export default function ProductBrowser({ lockCategory }: { lockCategory?: Catego
     else sorted.sort((a, b) => Number(!!b.featured) - Number(!!a.featured));
     return sorted;
   }, [inCat, activeType, q, sort]);
+
+  // How many are shown, for this exact set of filters: changing a filter starts again at PAGE.
+  // Kept for the session so that Back from a piece returns to a list just as long.
+  const view = [q.trim(), cat, activeType, sort].join("|");
+  const [more, setMore] = useState({ view: "", n: PAGE });
+  const shown = more.view === view ? more.n : PAGE;
+  const storeKey = "nk-shown:" + (lockCategory ?? "all");
+  useLayoutEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storeKey) ?? "null");
+      if (saved && typeof saved.view === "string" && typeof saved.n === "number") setMore(saved);
+    } catch {}
+  }, [storeKey]);
+  const showMore = () => {
+    const next = { view, n: shown + PAGE };
+    setMore(next);
+    try {
+      sessionStorage.setItem(storeKey, JSON.stringify(next));
+    } catch {}
+  };
 
   const reset = () => {
     setQ("");
@@ -187,10 +210,11 @@ export default function ProductBrowser({ lockCategory }: { lockCategory?: Catego
       </div>
 
       {list.length ? (
-        // a double-size piece opens each run of the grid when there are enough to surround it
+        <>
+        {/* a double-size piece opens each run of the grid when there are enough to surround it */}
         <div className="mt-6 grid grid-flow-dense grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 lg:grid-cols-4 lg:gap-x-8 lg:gap-y-14">
-          {list.map((p, i) => {
-            const large = i % 10 === 0 && list.length - i >= 5;
+          {list.slice(0, shown).map((p, i) => {
+            const large = i % 10 === 0 && Math.min(list.length, shown) - i >= 5;
             return (
               <div key={p.slug} className={large ? "col-span-2 lg:row-span-2" : ""}>
                 <ProductCard product={p} large={large} priority={i < 3} sizes={large ? "(min-width: 1024px) 58vw, 112vw" : "(min-width: 1024px) 28vw, 58vw"} />
@@ -198,10 +222,21 @@ export default function ProductBrowser({ lockCategory }: { lockCategory?: Catego
             );
           })}
         </div>
+        {list.length > shown && (
+          <div className="mt-16 flex flex-col items-center gap-4 lg:mt-20">
+            <p className="note">
+              Showing {shown} of {list.length}
+            </p>
+            <button type="button" onClick={showMore} className="btn-solid">
+              Show {Math.min(PAGE, list.length - shown)} more
+            </button>
+          </div>
+        )}
+        </>
       ) : (
         <div className="py-20">
           <p className="display t-2">No pieces match these filters</p>
-          <p className="lede mt-5 max-w-xl">Try another name or type. This site shows a selection of the catalogue; the showroom can tell you about other pieces.</p>
+          <p className="lede mt-5 max-w-xl">Try another name or type. The showroom can also tell you about pieces not listed online.</p>
           <button type="button" onClick={reset} className="btn-solid mt-8">
             Clear filters
           </button>

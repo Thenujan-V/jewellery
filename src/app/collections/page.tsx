@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import CollectionList from "@/components/CollectionList";
 import PageHero from "@/components/PageHero";
 import ProductBrowser from "@/components/ProductBrowser";
-import { productBySlug, products } from "@/data/products";
+import { counts, productBySlug, products, toCard } from "@/data/products";
 
 export const metadata: Metadata = {
   title: "All collections",
@@ -21,12 +21,12 @@ export default function CollectionsPage() {
       />
       <section className="theme-ink" aria-label="Collections">
         <div className="shell py-16 lg:py-28">
-          <CollectionList />
+          <CollectionList counts={counts} />
         </div>
       </section>
       <section className="theme-ivory" aria-label="All jewellery">
         <div className="shell pb-28 pt-10 lg:pb-40 lg:pt-16">
-          <ProductBrowser />
+          <ProductBrowser items={products.map(toCard)} />
         </div>
       </section>
     </>

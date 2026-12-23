@@ -6,7 +6,7 @@ import Masked from "@/components/Masked";
 import PageHero from "@/components/PageHero";
 import ProductBrowser from "@/components/ProductBrowser";
 import { categories, categoryById } from "@/data/categories";
-import { productBySlug } from "@/data/products";
+import { productBySlug, productsIn, toCard } from "@/data/products";
 import { whatsappLink } from "@/data/shop";
 
 export const dynamicParams = false;
@@ -46,7 +46,7 @@ export default async function CategoryPage({ params }: Params) {
 
       <section className="theme-ivory" aria-label={`${c.name} pieces`}>
         <div className="shell pb-28 pt-10 lg:pb-40 lg:pt-16">
-          <ProductBrowser lockCategory={c.id} />
+          <ProductBrowser items={productsIn(c.id).map(toCard)} lockCategory={c.id} />
         </div>
       </section>
 
@@ -54,7 +54,7 @@ export default async function CategoryPage({ params }: Params) {
         <div className="shell grid gap-8 py-24 lg:grid-cols-[1.4fr_1fr] lg:items-end lg:py-32">
           <Masked id="ask-h" className="t-2" lines={["Looking for something", "not shown here?"]} />
           <div>
-            <p className="lede !text-fg/85">The online showroom is a selection. Ask about other {c.short.toLowerCase()} pieces, sizes or a custom design.</p>
+            <p className="lede !text-fg/85">Ask about other sizes, a piece you saw in the showroom, or a custom {c.short.toLowerCase()} design.</p>
             <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-4">
               <a
                 href={whatsappLink(`Hello Nithyakalyani Jewellery, I'm interested in your ${c.name.toLowerCase()}. Could you share more pieces?`)}

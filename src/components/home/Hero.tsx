@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import Photo from "@/components/Photo";
 import type { Drive } from "@/components/three/kit";
-import { productBySlug } from "@/data/products";
+import { curatedBySlug as productBySlug } from "@/data/curated";
 import { shop } from "@/data/shop";
 import { useFilm } from "@/lib/film";
 import { useCan3D, useNear } from "@/lib/hooks";

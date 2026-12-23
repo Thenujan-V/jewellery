@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useRef } from "react";
 import Masked from "@/components/Masked";
 import Photo from "@/components/Photo";
-import { formatLKR, productBySlug, products } from "@/data/products";
+import { curatedBySlug as productBySlug } from "@/data/curated";
+import { formatLKR } from "@/data/model";
 import { useFilm } from "@/lib/film";
 
 const items = ["necklace-28", "pendant-147", "pathakkam-36", "pendant-175", "pendant-177", "baby-bangle-16"].map((s) => productBySlug(s)!);
@@ -12,7 +13,7 @@ const items = ["necklace-28", "pendant-147", "pathakkam-36", "pendant-175", "pen
  * One frame, six pieces: on large screens the photograph stays still and each new piece wipes
  * over the last as its name passes the middle of the screen. On phones it is a swipeable row.
  */
-export default function FeaturedStory() {
+export default function FeaturedStory({ total }: { total: number }) {
   const section = useRef<HTMLDivElement>(null);
   useFilm(
     section,
@@ -67,7 +68,7 @@ export default function FeaturedStory() {
         </ol>
       </div>
       <div className="shell pb-28 pt-12 lg:pb-40 lg:pt-6">
-        <Link href="/collections/" className="link text-lg">All {products.length} pieces</Link>
+        <Link href="/collections/" className="link text-lg">All {total} pieces</Link>
       </div>
     </section>
   );

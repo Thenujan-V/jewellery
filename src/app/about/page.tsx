@@ -5,7 +5,7 @@ import Masked from "@/components/Masked";
 import PageHero from "@/components/PageHero";
 import Photo from "@/components/Photo";
 import VisitSection from "@/components/VisitSection";
-import { productBySlug, products } from "@/data/products";
+import { counts, productBySlug, products } from "@/data/products";
 import { shop } from "@/data/shop";
 
 export const metadata: Metadata = {
@@ -89,7 +89,7 @@ export default function AboutPage() {
       </section>
 
       <section className="theme-ink" aria-label="The five collections">
-        <div className="shell pb-10 pt-24 lg:pb-16 lg:pt-36"><CollectionList /></div>
+        <div className="shell pb-10 pt-24 lg:pb-16 lg:pt-36"><CollectionList counts={counts} /></div>
       </section>
       <VisitSection />
     </>

@@ -38,18 +38,22 @@ Press **/** (or Ctrl/⌘ + K) anywhere to search.
 
 All content lives in typed local files:
 
-- `src/data/products.ts` — every product (name, SKU, listed price in LKR, metal, measurements, description, reference code, photos, categories).
+- `src/data/products.ts` — the whole catalogue (server code only): the hand-written pieces in `curated.ts` followed by every other piece the shop lists, imported into `catalogue.json`. Each has its name, SKU, listed price in LKR, metal, measurements, description, reference code, photos and categories.
+- `src/data/curated.ts` — pieces written up by hand (display titles, photo descriptions, the featured picks). Small, so the home page, menu and search import it directly.
+- `src/data/model.ts` — product types and helpers that need no catalogue data.
 - `src/data/categories.ts` — the five collections.
 - `src/data/shop.ts` — contact details and WhatsApp/mailto helpers.
 
-To add a product: copy an entry in `products.ts`, give it a unique `slug`, and add four files to `public/images/products/`: `<slug>-lg.webp`, `<slug>-lg.avif`, `<slug>-sm.webp`, `<slug>-sm.avif` (square; `lg` up to 900 px, `sm` 480 px). Set `w` to the large file's width. More photos per product: add more entries to `images` — the gallery shows thumbnails automatically.
+To pick up new or changed pieces from the shop, run `node scripts/import-catalogue.mjs --fetch --images`: it re-reads the shop's Store API, downloads and encodes any new photos, and rewrites `catalogue.json`. Display titles for imported pieces live in `scripts/catalogue-titles.json`; a piece without one shows the shop's own name until a title is added.
+
+To add a product by hand: copy an entry in `curated.ts`, give it a unique `slug`, and add four files to `public/images/products/`: `<slug>-lg.webp`, `<slug>-lg.avif`, `<slug>-sm.webp`, `<slug>-sm.avif` (square; `lg` up to 900 px, `sm` 480 px). Set `w` to the large file's width. More photos per product: add more entries to `images` — the gallery shows thumbnails automatically.
 
 ## Where the content comes from
 
 Collected from the live nithyakalyani.com in December 2026:
 
-- **Products:** 26 real pieces (product pages and the site's public WooCommerce Store API). Names, SKUs, prices, metals, measurements, descriptions and codes are the shop's own. `title` is a short display name written from the shop's own description, because most listings are named generically ("Pendant"). The original listing name is shown on each product page.
-- **Photos:** the shop's own product photographs, captured from the site, cropped (the site's zoom icon removed) and re-encoded to AVIF + WebP. Each listing on the source site has a single photo.
+- **Products:** every piece the shop lists (724 at the last import; the shop's one test listing is skipped), from its public WooCommerce Store API. Names, SKUs, prices, metals, measurements, descriptions and codes are the shop's own. `title` is a short display name written from the shop's own description, because most listings are named generically ("Pendant"). The original listing name is shown on each product page.
+- **Photos:** the shop's own product photographs, re-encoded to AVIF + WebP (the first 26 were captured from the site with its zoom icon cropped out; the rest are downloaded from the shop's uploads). Each listing on the source site has a single photo.
 - **Contact:** phones +94 11 2363392 and +94 72 8363392, email inquiry@nithyakalyani.com and the address are from the site's header/footer. The WhatsApp number (94728363392) is the one the site's own chat button opens.
 - **Brand:** the logo and "since 1978" come from the site's header mark.
 - Not published by the shop, so **not invented here**: opening hours, social accounts, history, awards. The source site's "Customize" category currently has no products, so the Customize page is an enquiry page rather than a product list.

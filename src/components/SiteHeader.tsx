@@ -7,6 +7,7 @@ import { shop, whatsappLink } from "@/data/shop";
 import { useEscape, useFocusTrap, useScrollLock } from "@/lib/hooks";
 import CollectionList from "./CollectionList";
 import SearchOverlay from "./SearchOverlay";
+import type { Counts } from "@/data/products";
 import { IconChevron, IconMenu, IconSearch, IconX } from "./icons";
 
 const links = [
@@ -15,7 +16,7 @@ const links = [
   { href: "/contact/", label: "Contact" },
 ];
 
-export default function SiteHeader() {
+export default function SiteHeader({ counts }: { counts: Counts }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -146,7 +147,7 @@ export default function SiteHeader() {
                   }`}
                 >
                   <div className="shell py-10">
-                    <CollectionList size="menu" onNavigate={closeDrop} armed={dropUsed} />
+                    <CollectionList counts={counts} size="menu" onNavigate={closeDrop} armed={dropUsed} />
                   </div>
                 </div>
               </div>

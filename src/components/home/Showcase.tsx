@@ -5,7 +5,8 @@ import { useCallback, useRef, useState } from "react";
 import Masked from "@/components/Masked";
 import Photo from "@/components/Photo";
 import type { Handle } from "@/components/three/ShowcaseScene";
-import { formatLKR, productBySlug } from "@/data/products";
+import { curatedBySlug as productBySlug } from "@/data/curated";
+import { formatLKR } from "@/data/model";
 import { useFilm } from "@/lib/film";
 import { useCan3D, useNear } from "@/lib/hooks";
 

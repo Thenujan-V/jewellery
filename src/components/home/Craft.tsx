@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRef } from "react";
 import Masked from "@/components/Masked";
 import Photo from "@/components/Photo";
-import { productBySlug } from "@/data/products";
+import { curatedBySlug as productBySlug } from "@/data/curated";
 import { useFilm } from "@/lib/film";
 
 const rows = [

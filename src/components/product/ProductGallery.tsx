@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Photo from "@/components/Photo";
 import { IconExpand } from "@/components/icons";
-import type { ProductImage } from "@/data/products";
+import type { ProductImage } from "@/data/model";
 import { useFinePointer } from "@/lib/hooks";
 import Lightbox from "./Lightbox";
 

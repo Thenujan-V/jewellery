@@ -3,10 +3,24 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { categoryById } from "@/data/categories";
-import { formatLKR, products, searchProducts } from "@/data/products";
+import { curated } from "@/data/curated";
+import { formatLKR, searchCards, toCard, type CardProduct } from "@/data/model";
 import { useEscape, useFocusTrap, useScrollLock } from "@/lib/hooks";
 import Photo from "./Photo";
 import { IconSearch, IconX } from "./icons";
+
+const curatedCards = curated.map(toCard);
+const featured = curatedCards.filter((p) => p.featured);
+
+/** The whole catalogue, fetched once per visit the first time search opens. */
+let indexRequest: Promise<CardProduct[]> | null = null;
+const loadIndex = () =>
+  (indexRequest ??= fetch("/search-index.json")
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+    .catch((e) => {
+      indexRequest = null; // try again next time
+      throw e;
+    }));
 
 const suggestions = ["Pendant", "Bridal necklace", "Diamond studs", "Bangle", "Kids earstuds", "Pathakkam"];
 
@@ -23,11 +37,13 @@ export default function SearchOverlay({
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const [armed, setArmed] = useState(false); // render results (and their thumbnails) only once opened
+  const [index, setIndex] = useState<CardProduct[] | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const query = q.trim();
-  const matches = useMemo(() => (query ? searchProducts(query) : products.filter((p) => p.featured)), [query]);
+  // until the full index arrives, search the pieces bundled with the page
+  const matches = useMemo(() => (query ? searchCards(query, index ?? curatedCards) : featured), [query, index]);
   const results = matches.slice(0, query ? 8 : 6);
   const allHref = `/collections/?q=${encodeURIComponent(query)}`;
 
@@ -38,6 +54,7 @@ export default function SearchOverlay({
   useEffect(() => {
     if (open) {
       setArmed(true);
+      loadIndex().then(setIndex, () => {});
       setActive(0);
       requestAnimationFrame(() => input.current?.focus());
     }
@@ -121,7 +138,7 @@ export default function SearchOverlay({
 
           <div className="mt-5 lg:grid lg:grid-cols-[1fr_minmax(0,340px)] lg:gap-16">
             <div>
-              <p className="note">{query ? `${matches.length} match${matches.length === 1 ? "" : "es"}` : "Featured pieces"}</p>
+              <p className="note">{!query ? "Featured pieces" : index ? `${matches.length} match${matches.length === 1 ? "" : "es"}` : "Searching the catalogue…"}</p>
               <ul ref={list} id="search-results" className="mt-2 max-h-[52dvh] overflow-y-auto overscroll-contain border-t border-fg/15" role="listbox">
                 {armed && results.map((p, i) => (
                   <li key={p.slug} id={`search-option-${p.slug}`} role="option" aria-selected={i === active} className="border-b border-fg/15">
@@ -131,7 +148,7 @@ export default function SearchOverlay({
                       onMouseEnter={() => setActive(i)}
                       className={`flex items-center gap-4 py-2 pr-3 ${i === active ? "bg-raise" : ""}`}
                     >
-                      <Photo image={p.images[0]} sizes="64px" className="h-14 w-14 shrink-0" imgClassName="crop-foot" />
+                      <Photo image={p.image} sizes="64px" className="h-14 w-14 shrink-0" imgClassName="crop-foot" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-display text-lg leading-snug">{p.title}</span>
                         <span className="note block truncate">{p.categories.map((c) => categoryById(c)?.short).join(", ")} · {p.type}</span>
@@ -140,19 +157,19 @@ export default function SearchOverlay({
                     </Link>
                   </li>
                 ))}
-                {query && results.length === 0 && (
+                {query && index && results.length === 0 && (
                   <li className="py-8 text-muted">
                     Nothing matches “{query}”. Try “necklace”, “ring” or “earstud”, or{" "}
                     <Link href="/contact/" onClick={onClose} className="link text-fg">ask the showroom</Link>.
                   </li>
                 )}
               </ul>
-              {query && matches.length > results.length && (
+              {query && index && matches.length > results.length && (
                 <Link href={allHref} onClick={onClose} className="link mt-5 inline-block">View all {matches.length} matches</Link>
               )}
             </div>
             <div aria-hidden className="hidden lg:block">
-              {armed && results[active] && <Photo key={results[active].slug} image={results[active].images[0]} sizes="340px" />}
+              {armed && results[active] && <Photo key={results[active].slug} image={results[active].image} sizes="340px" />}
               <p className="note mt-4">
                 Press <kbd className="border border-fg/25 px-1.5 font-sans">/</kbd> anywhere to search, arrows to move, Enter to open.
               </p>

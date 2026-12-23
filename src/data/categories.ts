@@ -1,4 +1,4 @@
-import type { CategoryId, JewelleryType } from "./products";
+import type { CategoryId, JewelleryType } from "./model";
 
 export interface Category {
   id: CategoryId;
@@ -80,4 +80,5 @@ export const typeOrder: JewelleryType[] = [
   "Bangles & Bracelets",
   "Rings",
   "Chains",
+  "Nose Studs",
 ];

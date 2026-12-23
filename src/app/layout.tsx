@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import SiteHeader from "@/components/SiteHeader";
+import { counts } from "@/data/products";
 import SiteFooter from "@/components/SiteFooter";
 import MotionProvider from "@/components/MotionProvider";
 import IntroCurtain from "@/components/IntroCurtain";
@@ -42,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <IntroCurtain />
-        <SiteHeader />
+        <SiteHeader counts={counts} />
         <main id="main">{children}</main>
         <SiteFooter />
         <MotionProvider />

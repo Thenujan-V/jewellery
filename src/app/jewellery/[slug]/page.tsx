@@ -8,7 +8,7 @@ import ProductCard from "@/components/ProductCard";
 import EnquireActions from "@/components/product/EnquireActions";
 import ProductGallery from "@/components/product/ProductGallery";
 import { categoryById } from "@/data/categories";
-import { formatLKR, productBySlug, products, relatedTo } from "@/data/products";
+import { formatLKR, productBySlug, products, relatedTo, toCard } from "@/data/products";
 import { shop } from "@/data/shop";
 
 export const dynamicParams = false;
@@ -135,7 +135,7 @@ export default async function ProductPage({ params }: Params) {
           </div>
           <div className="mt-12 grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 lg:grid-cols-4 lg:gap-x-8">
             {related.map((r) => (
-              <ProductCard key={r.slug} product={r} sizes="(min-width: 1024px) 28vw, 58vw" />
+              <ProductCard key={r.slug} product={toCard(r)} sizes="(min-width: 1024px) 28vw, 58vw" />
             ))}
           </div>
         </div>

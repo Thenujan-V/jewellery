@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useRef } from "react";
 import Photo from "@/components/Photo";
-import { formatLKR, productBySlug } from "@/data/products";
+import { curatedBySlug as productBySlug } from "@/data/curated";
+import { formatLKR } from "@/data/model";
 import { useFilm } from "@/lib/film";
 
 const [B, A, C] = ["necklace-33", "necklace-34", "bridal-necklace-21"].map((s) => productBySlug(s)!);

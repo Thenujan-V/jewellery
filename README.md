@@ -48,6 +48,10 @@ To pick up new or changed pieces from the shop, run `node scripts/import-catalog
 
 To add a product by hand: copy an entry in `curated.ts`, give it a unique `slug`, and add four files to `public/images/products/`: `<slug>-lg.webp`, `<slug>-lg.avif`, `<slug>-sm.webp`, `<slug>-sm.avif` (square; `lg` up to 900 px, `sm` 480 px). Set `w` to the large file's width. More photos per product: add more entries to `images` — the gallery shows thumbnails automatically.
 
+360° view: only for real turntable photographs, never generated ones. Put the frames, in order, in `public/images/products/<slug>-spin/` as `01.webp`, `02.webp` … (square, all the same size). Then add `turntable: { src: "<slug>-spin", frames: <count>, w: <width> }` to the product. The piece page then offers a "360°" view. Without `turntable` the view does not appear.
+
+Photos under 900 px wide are listed in `LOW_RES_PHOTOS.md`. Zoom on any photo is limited to what its resolution can carry.
+
 ## Where the content comes from
 
 Collected from the live nithyakalyani.com in December 2026:

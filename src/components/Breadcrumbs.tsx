@@ -1,8 +1,8 @@
 import Link from "next/link";
 
-export default function Breadcrumbs({ items }: { items: { href?: string; label: string }[] }) {
+export default function Breadcrumbs({ items, className = "" }: { items: { href?: string; label: string }[]; className?: string }) {
   return (
-    <nav aria-label="Breadcrumb" className="text-[13px] text-muted">
+    <nav aria-label="Breadcrumb" className={`text-[13px] text-muted ${className}`}>
       <ol className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         {items.map((it, i) => (
           <li key={i} className="flex items-center gap-2.5">

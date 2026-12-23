@@ -4,10 +4,11 @@ import { notFound } from "next/navigation";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import EnquiryForm from "@/components/EnquiryForm";
 import Masked from "@/components/Masked";
-import EaseBack from "@/components/exhibit/EaseBack";
 import GalleryCard, { typeLabel } from "@/components/exhibit/GalleryCard";
-import PieceStage from "@/components/exhibit/PieceStage";
 import EnquireActions from "@/components/product/EnquireActions";
+import EnquireBar from "@/components/product/EnquireBar";
+import PieceStory from "@/components/product/PieceStory";
+import SizeCompare from "@/components/product/SizeCompare";
 import { hasModel } from "@/components/three/models";
 import { categoryById } from "@/data/categories";
 import { formatLKR, productBySlug, products, relatedTo, toCard, type Product } from "@/data/products";
@@ -54,6 +55,23 @@ function specGroups(p: Product) {
   return groups.filter((g) => g.rows.length);
 }
 
+/** One chapter of the piece's story: a full window tall on large screens with motion, plain flow otherwise. */
+const tall = "film:lg:flex film:lg:min-h-[calc(100svh-var(--header-h)-18px)] film:lg:flex-col";
+const chapter = `${tall} film:lg:justify-center film:lg:py-16`;
+
+function SpecRows({ rows }: { rows: { label: string; value: string }[] }) {
+  return (
+    <dl className="mt-2 border-t border-fg/20">
+      {rows.map((r, i) => (
+        <div key={r.label} data-rise style={{ "--i": i } as React.CSSProperties} className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-4 border-b border-fg/15 py-3.5 text-[15px]">
+          <dt className="text-muted">{r.label}</dt>
+          <dd>{r.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export default async function ProductPage({ params }: Params) {
   const { slug } = await params;
   const p = productBySlug(slug);
@@ -63,6 +81,16 @@ export default async function ProductPage({ params }: Params) {
   const related = relatedTo(p, 8);
   const price = formatLKR(p.price);
   const groups = specGroups(p);
+  const crumbs = [
+    { href: "/", label: "Home" },
+    { href: "/collections/", label: "Collections" },
+    { href: primary.href, label: primary.short },
+    { label: p.title },
+  ];
+  const measures = groups.find((g) => g.title === "Measurements");
+  const details = groups.filter((g) => g !== measures);
+  // a close-up the frame can carry at its desktop size (see cropsFor in PieceStage)
+  const closeUp = p.images[0].w >= 900;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -78,24 +106,14 @@ export default async function ProductPage({ params }: Params) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <EaseBack className="theme-ink" aria-labelledby="piece-h">
+      <section className="theme-ink" aria-labelledby="piece-h">
         <div className="shell pb-20 pt-[calc(var(--header-h)+18px)] lg:pb-32">
-          <Breadcrumbs
-            items={[
-              { href: "/", label: "Home" },
-              { href: "/collections/", label: "Collections" },
-              { href: primary.href, label: primary.short },
-              { label: p.title },
-            ]}
-          />
-          <div className="mt-5 grid gap-10 lg:grid-cols-[minmax(0,1.32fr)_minmax(0,1fr)] lg:gap-[5vw]">
-            <div className="-mx-5 sm:mx-0 lg:sticky lg:top-[calc(var(--header-h)+18px)] lg:self-start">
-              <div data-ease className="origin-top">
-                <PieceStage image={p.images[0]} title={p.title} model={hasModel(p.slug) ? p.slug : undefined} />
-              </div>
-            </div>
-
-            <div className="lg:pt-[5vh]">
+          {/* on large screens the trail sits in the details column, so the photograph starts where it will stay */}
+          <Breadcrumbs className="lg:hidden" items={crumbs} />
+          <PieceStory image={p.images[0]} title={p.title} model={hasModel(p.slug) ? p.slug : undefined} turntable={p.turntable}>
+            {/* 01 · the whole piece */}
+            <div data-chapter data-view="photo" className={tall}>
+              <Breadcrumbs className="mb-[6vh] hidden lg:block" items={crumbs} />
               <p className="nk-rise note uppercase tracking-[0.14em]">
                 {typeLabel(p.type)} · {primary.short}
               </p>
@@ -106,24 +124,39 @@ export default async function ProductPage({ params }: Params) {
                 {price} <span className="note ml-2">listed price, for information</span>
               </p>
               <p className="nk-rise lede mt-6 [--i:3]">{p.description}</p>
-
               <div className="nk-rise mt-9 [--i:4]">
                 <EnquireActions title={p.title} sku={p.sku} price={price} />
               </div>
+            </div>
 
-              <h2 className="display t-3 mt-16">Specifications</h2>
+            {/* 02 · up close: only where the camera actually moves in (large screens, with motion, on a photo sharp enough) */}
+            {closeUp && (
+              <div data-chapter data-view="crop" className={`${chapter} hidden film:lg:flex`}>
+                <p data-rise className="note uppercase tracking-[0.14em]">Up close</p>
+                <p data-rise className="display t-3 mt-4 max-w-md [--i:1]">The same photograph, brought closer.</p>
+                <p data-rise className="lede mt-5 max-w-md [--i:2]">
+                  Enlarged only as far as it stays sharp. To see the finish in hand, ask the showroom for a viewing.
+                </p>
+              </div>
+            )}
+
+            {/* 03 · size */}
+            {measures && (
+              <div data-chapter data-view="photo" className={chapter}>
+                <h2 className="display t-3 mt-16 film:lg:mt-0">Size</h2>
+                <SpecRows rows={measures.rows} />
+                <SizeCompare type={p.type} specs={measures.rows} className="mt-8" />
+              </div>
+            )}
+
+            {/* 04 · the details */}
+            <div data-chapter data-view="photo" className={chapter}>
+              <h2 className="display t-3 mt-16 film:lg:mt-0">Specifications</h2>
               <div className="mt-5 grid gap-8">
-                {groups.map((g) => (
+                {details.map((g) => (
                   <div key={g.title}>
                     <h3 className="note uppercase tracking-[0.14em]">{g.title}</h3>
-                    <dl className="mt-2 border-t border-fg/20">
-                      {g.rows.map((r, i) => (
-                        <div key={r.label} data-rise style={{ "--i": i } as React.CSSProperties} className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-4 border-b border-fg/15 py-3.5 text-[15px]">
-                          <dt className="text-muted">{r.label}</dt>
-                          <dd>{r.value}</dd>
-                        </div>
-                      ))}
-                    </dl>
+                    <SpecRows rows={g.rows} />
                   </div>
                 ))}
               </div>
@@ -142,11 +175,13 @@ export default async function ProductPage({ params }: Params) {
                 })}
               </p>
             </div>
-          </div>
-        </div>
-      </EaseBack>
 
-      <section className="theme-ivory" aria-labelledby="enquire-h">
+            <EnquireBar title={p.title} sku={p.sku} price={price} />
+          </PieceStory>
+        </div>
+      </section>
+
+      <section id="enquire" className="theme-ivory" aria-labelledby="enquire-h">
         <div className="shell grid gap-12 py-24 lg:grid-cols-[1fr_1.2fr] lg:gap-[8vw] lg:py-36">
           <div>
             <Masked id="enquire-h" className="t-2" lines={["Ask about", "this piece"]} />

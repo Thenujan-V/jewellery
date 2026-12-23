@@ -4,16 +4,18 @@ import { createPortal } from "react-dom";
 import { IconArrow, IconArrowLeft, IconX } from "@/components/icons";
 import type { ProductImage } from "@/data/model";
 import { useFocusTrap, useScrollLock } from "@/lib/hooks";
+import { maxZoom } from "@/lib/measure";
 
 const AVIF = process.env.NEXT_PUBLIC_AVIF !== "0";
 const MIN = 1;
-const MAX = 4;
+/** Never past what the photograph can carry at the size it is fitted to the screen (see maxZoom), and never past 4×. */
+const CEILING = 4;
 
 type View = { s: number; x: number; y: number };
 
 /**
  * Full-screen photo viewer. Zoom with wheel, pinch, double-click/tap or the
- * buttons; drag to pan when zoomed. Esc closes, ←/→ switch photos.
+ * buttons, up to what the photo's resolution allows; drag to pan when zoomed. Esc closes, ←/→ switch photos.
  * Rendered at the end of <body>: inside the sticky photo column the site header would cover it.
  */
 export default function Lightbox({
@@ -41,6 +43,9 @@ export default function Lightbox({
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const start = useRef<{ view: View; dist: number; cx: number; cy: number } | null>(null);
   const image = images[index];
+  const [max, setMax] = useState(CEILING);
+  const maxRef = useRef(CEILING);
+  maxRef.current = max;
 
   useEffect(() => setMounted(true), []);
   useScrollLock(open);
@@ -49,9 +54,20 @@ export default function Lightbox({
     if (open) setArmed(true);
   }, [open]);
 
+  // the photo is fitted as a square to the smaller side of the stage
+  useEffect(() => {
+    const el = stage.current;
+    if (!el || !open || !image) return;
+    const measure = () => setMax(Math.min(CEILING, maxZoom(image.w, Math.min(el.clientWidth, el.clientHeight, innerHeight - 140))));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [open, image]);
+
   const clamp = useCallback((v: View): View => {
     const el = stage.current;
-    const s = Math.min(MAX, Math.max(MIN, v.s));
+    const s = Math.min(maxRef.current, Math.max(MIN, v.s));
     if (!el || s === 1) return { s, x: 0, y: 0 };
     const size = Math.min(el.clientWidth, el.clientHeight);
     const lim = ((s - 1) * size) / 2;
@@ -62,7 +78,7 @@ export default function Lightbox({
     (factor: number, cx?: number, cy?: number) => {
       setView((v) => {
         const el = stage.current;
-        const s = Math.min(MAX, Math.max(MIN, v.s * factor));
+        const s = Math.min(maxRef.current, Math.max(MIN, v.s * factor));
         if (!el || cx === undefined || cy === undefined) return clamp({ ...v, s });
         const r = el.getBoundingClientRect();
         const ox = cx - (r.left + r.width / 2);
@@ -132,7 +148,7 @@ export default function Lightbox({
       const midX = r.left + r.width / 2;
       const midY = r.top + r.height / 2;
       // zoom around the fingers, and follow them if they move together
-      const s = Math.min(MAX, Math.max(MIN, st.view.s * (d / st.dist)));
+      const s = Math.min(maxRef.current, Math.max(MIN, st.view.s * (d / st.dist)));
       const k = s / st.view.s;
       setView(
         clamp({
@@ -157,6 +173,7 @@ export default function Lightbox({
   };
 
   if (!image || !mounted) return null;
+  const zoomable = max > 1.05; // a small photo is already shown as large as it can be
   const base = "/images/products/" + image.src;
 
   return createPortal(
@@ -174,6 +191,8 @@ export default function Lightbox({
       <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <p className="truncate font-display text-xl">{title}</p>
         <div className="flex items-center gap-2">
+          {zoomable && (
+          <>
           <button type="button" onClick={() => zoomAt(1 / 1.5)} className="press grid h-11 w-11 place-items-center border border-fg/25 text-xl" aria-label="Zoom out">
             −
           </button>
@@ -183,6 +202,8 @@ export default function Lightbox({
           <button type="button" onClick={() => zoomAt(1.5)} className="press grid h-11 w-11 place-items-center border border-fg/25 text-xl" aria-label="Zoom in">
             +
           </button>
+          </>
+          )}
           <button ref={closeBtn} type="button" onClick={onClose} className="press ml-2 grid h-11 w-11 place-items-center border border-fg/25" aria-label="Close">
             <IconX className="h-5 w-5" />
           </button>
@@ -191,12 +212,12 @@ export default function Lightbox({
 
       <div
         ref={stage}
-        className={`relative flex-1 touch-none select-none overflow-hidden ${view.s > 1 ? (dragging ? "cursor-grabbing" : "cursor-grab") : "cursor-zoom-in"}`}
+        className={`relative flex-1 touch-none select-none overflow-hidden ${view.s > 1 ? (dragging ? "cursor-grabbing" : "cursor-grab") : zoomable ? "cursor-zoom-in" : ""}`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        onDoubleClick={(e) => (view.s > 1 ? setView({ s: 1, x: 0, y: 0 }) : zoomAt(2.5, e.clientX, e.clientY))}
+        onDoubleClick={(e) => (view.s > 1 ? setView({ s: 1, x: 0, y: 0 }) : zoomAt(Math.min(2.5, maxRef.current), e.clientX, e.clientY))}
       >
         <div
           className={`absolute inset-0 m-auto aspect-square max-h-full max-w-full ${open ? "scale-100" : "scale-[0.96]"} transition-transform duration-200 ease-out`}
@@ -236,7 +257,7 @@ export default function Lightbox({
         )}
       </div>
       <p className="px-4 pb-4 pt-2 text-center text-xs text-muted">
-        Scroll, pinch or double-click to zoom · drag to move · Esc to close
+        {zoomable ? "Scroll, pinch or double-click to zoom · drag to move · Esc to close" : "Shown at the photograph's full resolution · Esc to close"}
       </p>
     </div>,
     document.body

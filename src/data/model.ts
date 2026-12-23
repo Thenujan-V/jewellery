@@ -44,7 +44,20 @@ export interface Product {
   dispatch: string;
   featured?: boolean;
   images: ProductImage[];
+  /**
+   * Real 360° photographs of the piece, when the showroom has shot them: `frames` square WebP files
+   * at /images/products/<src>/01.webp, 02.webp … , each `w` pixels wide. Never generated or faked.
+   * No piece has them yet; the piece page offers a "360°" view only when this is set.
+   */
+  turntable?: Turntable;
   sourceUrl: string;
+}
+
+export interface Turntable {
+  /** folder inside /images/products, e.g. "ring-01-spin" */
+  src: string;
+  frames: number;
+  w: number;
 }
 
 /** What a catalogue grid or search result needs: a product without its specs and long text. */
